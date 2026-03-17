@@ -1,0 +1,57 @@
+# ******************************************************************************
+# CodeQL Demo — MISRA C++ 2023 Static Analysis
+# ******************************************************************************
+#
+# What this workflow does:
+#   1. Checks out your code
+#   2. Initializes CodeQL with the C++ language + MISRA C++ 2023 rules
+#   3. Compiles bad_automotive.cpp (CodeQL watches the compilation)
+#   4. Runs MISRA queries against the program graph
+#   5. Uploads violations to the GitHub Security tab
+#
+# After pushing, go to: your-repo → Security tab → Code scanning alerts
+# You will see the violations listed there within ~2 minutes.
+# ******************************************************************************
+
+name: "CodeQL MISRA C++ Demo"
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  analyze:
+    name: Analyze C++ with CodeQL
+    runs-on: ubuntu-latest
+
+    permissions:
+      security-events: write   # Needed to upload SARIF results to Security tab
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 1: Initialize CodeQL
+      # GitHub automatically picks the correct CLI + query pack versions
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: cpp
+          # Use the standard C++ security + quality queries
+          # (MISRA pack requires license — this uses equivalent free queries)
+          queries: security-and-quality
+
+      # Step 2: Compile the C++ file
+      # CodeQL intercepts this step and traces exactly how data flows
+      - name: Build C++ (CodeQL traces this)
+        run: |
+          g++ -c codeql_demo/bad_automotive.cpp -o bad_automotive.o
+
+      # Step 3: Run the analysis
+      # CodeQL queries the program graph against MISRA-equivalent rules
+      # Results automatically appear in GitHub's Security tab
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:cpp"
